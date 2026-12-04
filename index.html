@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BUILDING A LOCAL AI HOME SERVER — Interactive 3D Assembly</title>
+<meta name="description" content="A cinematic, interactive 3D simulation of assembling a local AI inference workstation — from the shipping crate to a fully operational private AI server." />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070a0f'/%3E%3Crect x='8' y='6' width='16' height='20' rx='1.5' fill='none' stroke='%2357d6ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='13' r='3.2' fill='%2357d6ff'/%3E%3Crect x='11' y='21' width='10' height='1.6' fill='%2357d6ff'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./node_modules/three/build/three.module.js",
+    "three/addons/": "./node_modules/three/examples/jsm/",
+    "gsap": "./node_modules/gsap/index.js"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="app">
+  <canvas id="scene"></canvas>
+  <div id="fader"></div>
+  <div id="vignette"></div>
+
+  <!-- stage banner -->
+  <div id="stageBanner"><b id="stageTitle"></b><span id="stageSub"></span></div>
+
+  <!-- 3D-anchored engineering labels -->
+  <div id="labels" aria-hidden="true"></div>
+
+  <!-- Cinematic letterbox bars -->
+  <div class="letterbox top"></div>
+  <div class="letterbox bottom"></div>
+
+  <!-- Top-left identity block -->
+  <header class="hud hud-tl">
+    <div class="kicker"><span class="tick"></span>PROJECT // BUILD 001</div>
+    <h1>BUILDING A<br/>LOCAL AI<br/>HOME SERVER</h1>
+    <div class="sub">AXION VECTOR WORKSTATION · PRIVATE INFERENCE</div>
+  </header>
+
+  <!-- Top-right sound toggle -->
+  <div class="hud hud-tr">
+    <button id="soundToggle" class="icon-btn" aria-pressed="true" title="Toggle sound">
+      <svg id="sndOn" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19V5z" fill="currentColor" stroke="none"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18.2 6.8a8 8 0 0 1 0 10.4"/></svg>
+      <svg id="sndOff" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M11 5 6.5 9H3v6h3.5L11 19V5z" fill="currentColor" stroke="none"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+      <span class="icon-btn-label">SOUND</span>
+    </button>
+  </div>
+
+  <!-- Center title card (intro only) -->
+  <div id="titleCard" class="title-card" aria-hidden="true">
+    <div class="tc-inner">
+      <div class="tc-kicker">FROM FACTORY CRATE TO PRIVATE INTELLIGENCE</div>
+      <div class="tc-title">BUILDING A LOCAL<br/>AI HOME SERVER</div>
+      <div class="tc-rule"></div>
+      <div class="tc-sub">ONE MACHINE · EVERY TOKEN · ZERO CLOUD</div>
+    </div>
+  </div>
+
+  <!-- Boot sequence overlay -->
+  <aside id="bootPanel" class="boot-panel" aria-hidden="true">
+    <div class="boot-head"><span class="boot-dot"></span>TTY1 — LOCAL INFERENCE NODE<span class="boot-head-right">AXN-OS 6.9</span></div>
+    <div id="bootLines" class="boot-lines"></div>
+    <div id="bootFinal" class="boot-final">
+      <div class="bf-status">LOCAL AI SERVER ONLINE</div>
+      <div class="bf-row"><span>100% LOCAL INFERENCE</span><span class="bf-ok">● ACTIVE</span></div>
+      <div class="bf-row"><span>NO CLOUD INFERENCE REQUIRED</span><span class="bf-ok">● ACTIVE</span></div>
+    </div>
+  </aside>
+
+  <!-- Component info panel -->
+  <aside id="infoPanel" class="info-panel" aria-hidden="true">
+    <div class="ip-head">
+      <div>
+        <div class="ip-kicker" id="ipKicker">COMPONENT</div>
+        <div class="ip-title" id="ipTitle">—</div>
+      </div>
+      <button id="ipClose" class="icon-btn small" aria-label="Close">✕</button>
+    </div>
+    <p class="ip-desc" id="ipDesc">—</p>
+    <div class="ip-specs" id="ipSpecs"></div>
+    <div class="ip-foot">CLICK ANYWHERE ELSE TO DESELECT</div>
+  </aside>
+
+  <!-- Bottom-left transport controls -->
+  <div class="hud hud-bl">
+    <div class="transport">
+      <button id="btnPlay" class="tbtn primary" title="Play / pause the cinematic">
+        <svg id="icoPause" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        <svg id="icoPlay" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="display:none"><path d="M8 5.5v13a1 1 0 0 0 1.52.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
+        <span id="playLabel">PAUSE</span>
+      </button>
+      <button id="btnAssemble" class="tbtn" title="Skip to the assembly sequence">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+        <span>AUTO-ASSEMBLE</span>
+      </button>
+      <button id="btnExplode" class="tbtn toggle" aria-pressed="false" title="Toggle exploded view">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/><circle cx="12" cy="12" r="2.6"/></svg>
+        <span>EXPLODE</span>
+      </button>
+      <button id="btnReset" class="tbtn" title="Reset to unboxing">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        <span>RESET</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom-center stage stepper -->
+  <div class="hud hud-bc">
+    <div id="stepper" class="stepper"></div>
+  </div>
+
+  <!-- Bottom-right hint -->
+  <div class="hud hud-br">
+    <div class="hint"><span class="kbd">DRAG</span> ORBIT&nbsp;&nbsp;<span class="kbd">SCROLL</span> ZOOM&nbsp;&nbsp;<span class="kbd">CLICK</span> INSPECT</div>
+  </div>
+
+  <!-- Loading / start screen -->
+  <div id="boot" class="boot-screen">
+    <div class="boot-inner">
+      <div class="boot-logo">
+        <svg viewBox="0 0 64 64" width="54" height="54" fill="none"><rect x="10" y="6" width="44" height="52" rx="3" stroke="#5be0ff" stroke-width="2.5"/><rect x="20" y="16" width="24" height="14" rx="1.5" stroke="#5be0ff" stroke-width="2"/><circle cx="32" cy="44" r="4.5" stroke="#5be0ff" stroke-width="2"/></svg>
+      </div>
+      <div class="boot-kicker">AXION ENGINEERING WORKS</div>
+      <h2 class="boot-title">BUILDING A LOCAL<br/>AI HOME SERVER</h2>
+      <div class="boot-line"><span id="loadStatus">LINKING RENDER PIPELINE…</span></div>
+      <div class="boot-bar"><div id="loadFill" class="boot-bar-fill"></div></div>
+      <button id="btnStart" class="start-btn" disabled>INITIALIZING…</button>
+      <div class="boot-foot">WEBGL · PBR MATERIALS · SPATIAL AUDIO — HEADPHONES RECOMMENDED</div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

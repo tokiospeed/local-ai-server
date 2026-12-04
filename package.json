@@ -1,0 +1,14 @@
+{
+  "name": "local-ai-server-build",
+  "version": "1.0.0",
+  "description": "BUILDING A LOCAL AI HOME SERVER — cinematic interactive 3D assembly simulation",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "dev": "python3 -m http.server 8080"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "three": "^0.187.0"
+  }
+}
